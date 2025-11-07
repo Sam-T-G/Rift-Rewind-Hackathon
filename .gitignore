@@ -1,0 +1,137 @@
+# Cursor AI Rules
+.cursorrules
+
+# LLM Documentation (private notes)
+documentation/LLM Notes/
+documentation/LLM_Progress/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.pytype/
+cov.xml
+*.cover
+*.log
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# AWS
+.aws-sam/
+cdk.out/
+.cdk.staging/
+cdk.context.json
+*.tfstate
+*.tfstate.*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Secrets
+secrets.json
+config/secrets.yml
+*secret*
+*credentials*
+
+# Node (for frontend)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.eslintcache
+.next/
+out/
+.nuxt
+dist/
+.cache/
+.parcel-cache/
+
+# Build artifacts
+*.zip
+*.tar.gz
+build/
+dist/
+
+# Testing
+.pytest_cache/
+coverage/
+*.cover
+.nyc_output/
+
+# Logs
+logs/
+*.log
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Riot API Keys and configs
+riot_api_key.txt
+config/api_keys.json
+
+# Generated artifacts (images, audio)
+generated/
+output/
+artifacts/
+
+# Local DynamoDB
+.dynamodb/
+
+# SAM
+samconfig.toml
+
