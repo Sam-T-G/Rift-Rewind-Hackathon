@@ -11,7 +11,7 @@ import time
 from typing import Dict, Any
 import boto3
 from aws_lambda_powertools import Logger, Tracer
-from aws_lambda_powertools.event_handler import APIGatewayRestResolver
+from aws_lambda_powertools.event_handler import APIGatewayRestResolver, Response
 from aws_lambda_powertools.utilities.typing import LambdaContext
 
 logger = Logger()
@@ -36,6 +36,12 @@ def get_recap():
     if not region or not summoner:
         return {
             "statusCode": 400,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": "Missing required parameters: region, summoner"})
         }
     
@@ -47,6 +53,12 @@ def get_recap():
     except ValueError as e:
         return {
             "statusCode": 400,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": f"Invalid n_matches: {str(e)}"})
         }
     
@@ -78,20 +90,32 @@ def get_recap():
             input=json.dumps(execution_input)
         )
         
-        return {
-            "statusCode": 202,
-            "body": json.dumps({
+        return Response(
+            status_code=202,
+            content_type="application/json",
+            body={
                 "jobId": job_id,
                 "status": "processing",
                 "executionArn": response["executionArn"],
                 "statusUrl": f"/api/status/{job_id}",
                 "message": "Recap generation started"
-            })
-        }
+            },
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            }
+        )
     except Exception as e:
         logger.exception("Failed to start execution")
         return {
             "statusCode": 500,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": f"Failed to start recap: {str(e)}"})
         }
 
@@ -175,6 +199,12 @@ def post_friends_recap():
         logger.exception("Failed to start execution")
         return {
             "statusCode": 500,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": f"Failed to start recap: {str(e)}"})
         }
 
@@ -183,5 +213,22 @@ def post_friends_recap():
 @tracer.capture_lambda_handler
 def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
     """Lambda handler entry point"""
+    # Log event structure for debugging
+    logger.info("Received event", extra={"event_keys": list(event.keys())})
+    
+    # Ensure httpMethod is present (API Gateway REST API proxy format)
+    if "httpMethod" not in event:
+        logger.error("Missing httpMethod in event", extra={"event": event})
+        return {
+            "statusCode": 500,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
+            "body": json.dumps({"error": "Invalid event format"})
+        }
+    
     return app.resolve(event, context)
 

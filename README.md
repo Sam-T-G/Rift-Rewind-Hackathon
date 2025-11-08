@@ -110,19 +110,26 @@ Rift-Rewind-Hackathon/
 │   └── requirements.txt    # Python dependencies
 │
 ├── frontend/               # React + TypeScript frontend
-│   ├── src/
-│   │   ├── pages/          # HomePage, RecapPage, FriendsPage
-│   │   ├── components/     # Reusable UI components
-│   │   ├── styles/         # CSS styles
-│   │   └── utils/          # Frontend utilities
+│   ├── app/              # Next.js app router pages
+│   │   ├── page.tsx      # Home page
+│   │   ├── friends/      # Friends recap page
+│   │   ├── recap/        # Recap results page
+│   │   ├── layout.tsx    # Root layout
+│   │   └── globals.css   # Tailwind CSS
+│   ├── components/       # Reusable components
+│   ├── lib/              # Utility functions
 │   ├── package.json
-│   ├── vite.config.ts
-│   └── index.html
+│   ├── next.config.js
+│   ├── tailwind.config.js
+│   └── postcss.config.js
 │
 ├── config/                 # Configuration files
 │   └── config.example.json
 │
 ├── documentation/          # Project documentation
+│   ├── DEMO_READINESS.md   # Deployment readiness assessment
+│   ├── PROJECT_STATUS.md   # Current project status
+│   ├── PROJECT_OVERVIEW.md  # Hackathon submission summary
 │   ├── LLM Notes/          # Private LLM notes (gitignored)
 │   └── LLM_Progress/       # LLM progress tracking
 │
@@ -188,7 +195,7 @@ cd frontend
 npm install
 
 # Set API endpoint (from CDK output)
-echo "VITE_API_BASE_URL=https://your-api-id.execute-api.us-east-1.amazonaws.com/v1" > .env
+echo "NEXT_PUBLIC_API_BASE_URL=https://your-api-id.execute-api.us-east-1.amazonaws.com/v1" > .env
 
 # Build
 npm run build
@@ -229,17 +236,19 @@ npm run build
 Generate solo recap.
 
 **Query Parameters:**
+
 - `region` (required): Riot region code (e.g., NA1, EUW1)
 - `summoner` (required): Summoner name
 - `n` (optional): Number of matches (default: 10, max: 20)
 - `persona` (optional): Narrator persona (default: gangplank)
 
 **Response:**
+
 ```json
 {
-  "jobId": "job_abc123",
-  "status": "processing",
-  "statusUrl": "/api/status/job_abc123"
+	"jobId": "job_abc123",
+	"status": "processing",
+	"statusUrl": "/api/status/job_abc123"
 }
 ```
 
@@ -248,12 +257,13 @@ Generate solo recap.
 Generate friends recap.
 
 **Body:**
+
 ```json
 {
-  "region": "NA1",
-  "summoners": ["PlayerOne", "PlayerTwo"],
-  "n_matches": 10,
-  "persona": "gangplank"
+	"region": "NA1",
+	"summoners": ["PlayerOne", "PlayerTwo"],
+	"n_matches": 10,
+	"persona": "gangplank"
 }
 ```
 
@@ -262,23 +272,25 @@ Generate friends recap.
 Check recap generation status.
 
 **Response (in-progress):**
+
 ```json
 {
-  "jobId": "job_abc123",
-  "status": "running"
+	"jobId": "job_abc123",
+	"status": "running"
 }
 ```
 
 **Response (completed):**
+
 ```json
 {
-  "jobId": "job_abc123",
-  "status": "succeeded",
-  "artifacts": {
-    "card": "/api/card/job_abc123.png",
-    "quip": "/api/quip/job_abc123.json",
-    "tts": "/api/tts/job_abc123.mp3"
-  }
+	"jobId": "job_abc123",
+	"status": "succeeded",
+	"artifacts": {
+		"card": "/api/card/job_abc123.png",
+		"quip": "/api/quip/job_abc123.json",
+		"tts": "/api/tts/job_abc123.mp3"
+	}
 }
 ```
 
@@ -297,30 +309,36 @@ Download TTS audio (redirects to S3 presigned URL).
 ## Metrics Computed
 
 ### Carry Index
+
 `z(dmgShare) + z(kp) + z(objPresence) - z(deathsPerMin)`
 
 Measures overall carry performance. Higher is better.
 
 ### Anchor Index
+
 `z(deathsPerMin) + z(unassistedDeaths) + z(negGoldDiff10) - z(visionPerMin)`
 
 Measures liability/feeding. Higher means more of an anchor.
 
 ### Clutch Score
+
 `(kills + assists - deaths)` weighted by win/loss in late game
 
 ### Tempo Metrics
+
 - CS@10 average
 - CS per minute
 - Gold diff @10
 - XP diff @10
 
 ### Vision Metrics
+
 - Vision score per minute
 - Control wards average
 - Wardless deaths
 
 ### Objective Metrics
+
 - Dragon presence
 - Baron presence
 
@@ -339,6 +357,7 @@ Estimated cost: $0.50-2.00 per 100 recaps depending on usage patterns.
 ### Running Locally
 
 Backend:
+
 ```bash
 cd backend
 python -m venv venv
@@ -347,6 +366,7 @@ pip install -r requirements.txt
 ```
 
 Frontend:
+
 ```bash
 cd frontend
 npm install
@@ -407,21 +427,25 @@ Budget alerts configured to notify at 80% of $50 monthly limit.
 ## Troubleshooting
 
 ### "Summoner not found" Error
+
 - Verify summoner name spelling
 - Check correct region selected
 - Ensure summoner has recent ranked matches
 
 ### "Rate limit exceeded" Error
+
 - Riot API has strict rate limits
 - Wait 2 minutes and retry
 - DynamoDB caching should prevent most rate limit issues
 
 ### Recap Generation Times Out
+
 - Check CloudWatch logs for specific agent failures
 - Common issues: Riot API downtime, Bedrock throttling
 - Retry after a few minutes
 
 ### Card Generation Fails
+
 - Ensure Lambda has sufficient memory (1024 MB for sharepack agent)
 - Check Pillow dependency is in Lambda layer
 - Verify S3 bucket permissions
@@ -457,6 +481,7 @@ This project is open source under the MIT License. See [LICENSE](LICENSE) file f
 ## Roadmap
 
 ### Post-MVP Features
+
 - Additional personas (Lux, Yasuo, Jhin)
 - More chaos badges (Ghost Farmer, Shopping Spree)
 - Patch meta drift analysis
@@ -468,4 +493,3 @@ This project is open source under the MIT License. See [LICENSE](LICENSE) file f
 ---
 
 **Built with AWS AI Services | Powered by Riot Games API**
-

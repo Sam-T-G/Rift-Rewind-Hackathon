@@ -61,6 +61,16 @@ class AiStack(Stack):
                 resources=["*"],
             )
         )
+        
+        # Grant AWS Marketplace permissions (required for Titan models)
+        agent_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "aws-marketplace:ViewSubscriptions",
+                ],
+                resources=["*"],
+            )
+        )
 
         # Grant Polly permissions
         agent_role.add_to_policy(
@@ -138,7 +148,8 @@ class AiStack(Stack):
             role=agent_role,
             environment={
                 **common_env,
-                "BEDROCK_MODEL_ID": "anthropic.claude-3-haiku-20240307-v1:0",
+                "BEDROCK_MODEL_ID": "anthropic.claude-3-haiku-20240307-v1:0",  # Claude (no Marketplace needed)
+                "FALLBACK_MODEL_ID": "amazon.titan-text-express-v1",  # Fallback only
                 "MAX_TOKENS": "120",
             },
             tracing=lambda_.Tracing.ACTIVE,

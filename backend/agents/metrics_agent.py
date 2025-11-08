@@ -175,49 +175,150 @@ def compute_objective_metrics(matches: List[Dict[str, Any]]) -> Dict[str, float]
 
 def identify_roastable_events(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-    Identify patterns worth roasting
-    Based on event taggers from scaffold
+    Identify patterns worth roasting - comprehensive detection system
+    Returns detailed, data-rich roastable patterns for persona agents
     """
     
     roastables = []
     
-    # High death count pattern
+    # 1. DEATH PATTERNS
+    # High death count pattern (8+ deaths)
     high_death_matches = [m for m in matches if m["stats"]["d"] >= 8]
     if len(high_death_matches) >= 3:
+        avg_deaths = np.mean([m["stats"]["d"] for m in high_death_matches])
         roastables.append({
             "label": "high_death_games",
             "count": len(high_death_matches),
-            "best_example": high_death_matches[0]["matchId"][-8:],
-            "severity": 2.0,
+            "avg_value": f"{avg_deaths:.1f} deaths/game",
+            "severity": 2.5,
+            "detail": f"Died {avg_deaths:.1f} times on average in {len(high_death_matches)} games"
         })
     
-    # Low vision control
+    # Consistently feeding (negative KDA in multiple games)
+    negative_kda_matches = [
+        m for m in matches 
+        if (m["stats"]["k"] + m["stats"]["a"]) < m["stats"]["d"]
+    ]
+    if len(negative_kda_matches) >= 4:
+        roastables.append({
+            "label": "negative_kda_pattern",
+            "count": len(negative_kda_matches),
+            "avg_value": f"{len(negative_kda_matches)}/{len(matches)} games",
+            "severity": 2.2,
+            "detail": f"More deaths than kills+assists in {len(negative_kda_matches)} games"
+        })
+    
+    # 2. VISION PATTERNS
+    # Low vision control (< 0.5 vision/min)
     low_vision_matches = [
         m for m in matches
         if m["stats"]["visionScore"] / (m.get("gameDuration", 1) / 60.0) < 0.5
     ]
     if len(low_vision_matches) >= 4:
+        avg_vs_min = np.mean([
+            m["stats"]["visionScore"] / (m.get("gameDuration", 1) / 60.0)
+            for m in low_vision_matches
+        ])
         roastables.append({
             "label": "vision_vacation",
             "count": len(low_vision_matches),
-            "best_example": low_vision_matches[0]["matchId"][-8:],
-            "severity": 1.5,
+            "avg_value": f"{avg_vs_min:.2f} vision/min",
+            "severity": 2.0,
+            "detail": f"Vision score averaged {avg_vs_min:.2f}/min across {len(low_vision_matches)} games"
         })
     
-    # Poor early game
+    # Zero control wards (the ultimate sin)
+    zero_pinks = [m for m in matches if m["stats"]["controlWards"] == 0]
+    if len(zero_pinks) >= 5:
+        roastables.append({
+            "label": "pink_ward_phobia",
+            "count": len(zero_pinks),
+            "avg_value": "0 control wards",
+            "severity": 1.8,
+            "detail": f"Bought ZERO control wards in {len(zero_pinks)} games"
+        })
+    
+    # 3. FARMING PATTERNS
+    # Poor CS@10 (< 50 CS at 10 min)
+    poor_cs10 = [m for m in matches if m["stats"]["cs10"] < 50]
+    if len(poor_cs10) >= 4:
+        avg_cs10 = np.mean([m["stats"]["cs10"] for m in poor_cs10])
+        roastables.append({
+            "label": "farming_failure",
+            "count": len(poor_cs10),
+            "avg_value": f"{avg_cs10:.1f} CS@10",
+            "severity": 1.5,
+            "detail": f"Only {avg_cs10:.1f} CS at 10 minutes in {len(poor_cs10)} games"
+        })
+    
+    # Low overall CS efficiency (< 4.5/min)
+    low_cspm = [m for m in matches if m["stats"]["csPerMin"] < 4.5]
+    if len(low_cspm) >= 5:
+        avg_cspm = np.mean([m["stats"]["csPerMin"] for m in low_cspm])
+        roastables.append({
+            "label": "cs_drought",
+            "count": len(low_cspm),
+            "avg_value": f"{avg_cspm:.1f} CS/min",
+            "severity": 1.4,
+            "detail": f"Only {avg_cspm:.1f} CS per minute across {len(low_cspm)} games"
+        })
+    
+    # 4. EARLY GAME PATTERNS
+    # Consistently losing lane (gold diff @ 10 < -500)
     poor_early_matches = [m for m in matches if m["stats"]["goldDiff10"] < -500]
     if len(poor_early_matches) >= 3:
+        avg_gold_diff = np.mean([m["stats"]["goldDiff10"] for m in poor_early_matches])
         roastables.append({
             "label": "slow_start",
             "count": len(poor_early_matches),
-            "best_example": poor_early_matches[0]["matchId"][-8:],
-            "severity": 1.0,
+            "avg_value": f"{avg_gold_diff:.0f}g behind",
+            "severity": 1.6,
+            "detail": f"Down {abs(avg_gold_diff):.0f} gold at 10 minutes in {len(poor_early_matches)} games"
         })
     
-    # Sort by severity
+    # 5. DAMAGE PATTERNS
+    # Low damage share (< 15%)
+    low_dmg_matches = [m for m in matches if m["stats"]["dmgShare"] < 0.15]
+    if len(low_dmg_matches) >= 4:
+        avg_dmg = np.mean([m["stats"]["dmgShare"] * 100 for m in low_dmg_matches])
+        roastables.append({
+            "label": "tickle_fights",
+            "count": len(low_dmg_matches),
+            "avg_value": f"{avg_dmg:.1f}% damage",
+            "severity": 1.3,
+            "detail": f"Only {avg_dmg:.1f}% team damage share in {len(low_dmg_matches)} games"
+        })
+    
+    # 6. PARTICIPATION PATTERNS
+    # Low kill participation (< 40%)
+    low_kp_matches = [m for m in matches if m["stats"]["kp"] < 0.4]
+    if len(low_kp_matches) >= 5:
+        avg_kp = np.mean([m["stats"]["kp"] * 100 for m in low_kp_matches])
+        roastables.append({
+            "label": "afk_farming",
+            "count": len(low_kp_matches),
+            "avg_value": f"{avg_kp:.0f}% KP",
+            "severity": 1.2,
+            "detail": f"Only {avg_kp:.0f}% kill participation in {len(low_kp_matches)} games"
+        })
+    
+    # 7. LOSS PATTERNS
+    # Long loss streaks
+    losses = [i for i, m in enumerate(matches) if not m["win"]]
+    if len(losses) >= 6:
+        roastables.append({
+            "label": "loss_streak",
+            "count": len(losses),
+            "avg_value": f"{len(losses)}/{len(matches)} losses",
+            "severity": 1.7,
+            "detail": f"Lost {len(losses)} out of {len(matches)} games"
+        })
+    
+    # Sort by severity (highest first)
     roastables.sort(key=lambda x: x["severity"], reverse=True)
     
-    return roastables[:3]  # Return top 3
+    # Return top 5 most severe patterns for rich persona content
+    return roastables[:5]
 
 
 @logger.inject_lambda_context

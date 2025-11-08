@@ -70,7 +70,7 @@ Rift Rewind is built on a **serverless, event-driven, agentic architecture** usi
 
 ### 1. Frontend Layer
 
-**Technology**: React 18 + TypeScript + Vite
+**Technology**: Next.js 14 + React 18 + TypeScript + Tailwind CSS
 
 **Hosting**: S3 + CloudFront
 

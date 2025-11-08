@@ -104,7 +104,7 @@ class MonitoringStack(Stack):
             # Create alarm for high error rate
             error_alarm = cloudwatch.Alarm(
                 self,
-                f"{func.function_name}ErrorAlarm",
+                f"{func.node.id}ErrorAlarm",
                 metric=error_metric,
                 threshold=5,
                 evaluation_periods=2,

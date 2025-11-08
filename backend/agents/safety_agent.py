@@ -143,37 +143,58 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     
     for output in persona_outputs:
         player = output["player"]
-        quip = output["quip"]
-        tip = output["tip"]
         
-        logger.info("Checking safety", extra={"player": player})
+        # Handle both array and single string formats for backwards compat
+        quips = output.get("quips", [output.get("quip", "")])
+        tips = output.get("tips", [output.get("tip", "")])
         
-        # Check quip
-        quip_safe = not check_banned_content(quip)
-        if not quip_safe or not check_length_constraints(quip):
-            logger.warning("Quip failed safety check", extra={
-                "player": player,
-                "quip": quip
-            })
-            quip = sanitize_with_bedrock(quip, "quip")
+        logger.info("Checking safety (multi-variant)", extra={
+            "player": player,
+            "quip_count": len(quips),
+            "tip_count": len(tips)
+        })
         
-        # Check tip
-        tip_safe = not check_banned_content(tip)
-        if not tip_safe or not check_length_constraints(tip):
-            logger.warning("Tip failed safety check", extra={
-                "player": player,
-                "tip": tip
-            })
-            tip = sanitize_with_bedrock(tip, "tip")
+        # Check all quips
+        sanitized_quips = []
+        any_quip_sanitized = False
+        
+        for i, quip in enumerate(quips):
+            quip_safe = not check_banned_content(quip)
+            if not quip_safe or not check_length_constraints(quip):
+                logger.warning(f"Quip {i+1} failed safety check", extra={
+                    "player": player,
+                    "quip": quip[:50]
+                })
+                quip = sanitize_with_bedrock(quip, "quip")
+                any_quip_sanitized = True
+            sanitized_quips.append(quip)
+        
+        # Check all tips
+        sanitized_tips = []
+        any_tip_sanitized = False
+        
+        for i, tip in enumerate(tips):
+            tip_safe = not check_banned_content(tip)
+            if not tip_safe or not check_length_constraints(tip):
+                logger.warning(f"Tip {i+1} failed safety check", extra={
+                    "player": player,
+                    "tip": tip[:50]
+                })
+                tip = sanitize_with_bedrock(tip, "tip")
+                any_tip_sanitized = True
+            sanitized_tips.append(tip)
         
         # Build sanitized output
         sanitized_output = {
             "player": player,
             "persona": output["persona"],
-            "quip": quip,
-            "tip": tip,
+            "quips": sanitized_quips,
+            "tips": sanitized_tips,
+            "focus_areas": output.get("focus_areas", []),
+            "quip": sanitized_quips[0] if sanitized_quips else "",  # Legacy compat
+            "tip": sanitized_tips[0] if sanitized_tips else "",  # Legacy compat
             "safety_checked": True,
-            "was_sanitized": not (quip_safe and tip_safe),
+            "was_sanitized": any_quip_sanitized or any_tip_sanitized,
         }
         
         sanitized_outputs.append(sanitized_output)

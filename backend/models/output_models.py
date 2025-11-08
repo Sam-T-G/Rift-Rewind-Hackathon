@@ -9,13 +9,18 @@ from pydantic import BaseModel, Field
 class PersonaOutput(BaseModel):
     """
     Generated content from Persona Agent
-    Contains champion-voiced quip and coaching tip
+    Contains champion-voiced quips and coaching tips
     """
     
-    quip: str = Field(..., min_length=18, max_length=200, description="Witty roast in persona voice")
-    tip: str = Field(..., min_length=18, max_length=200, description="Actionable coaching tip")
+    quips: List[str] = Field(..., min_items=1, description="Multiple witty quips in persona voice")
+    tips: List[str] = Field(..., min_items=1, description="Multiple actionable coaching tips")
+    focus_areas: List[str] = Field(default_factory=list, description="Areas each quip/tip focuses on")
     persona: str = Field(..., description="Persona used for generation")
     safety_checked: bool = Field(default=False, description="Passed safety review")
+    
+    # Legacy fields for backwards compatibility
+    quip: Optional[str] = Field(None, description="Primary quip (backwards compat)")
+    tip: Optional[str] = Field(None, description="Primary tip (backwards compat)")
     
     class Config:
         json_schema_extra = {

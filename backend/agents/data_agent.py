@@ -60,44 +60,85 @@ def get_regional_endpoint(region: str) -> str:
 
 
 def get_puuid_by_summoner_name(summoner_name: str, region: str, api_key: str) -> str:
-    """Get PUUID for a summoner name"""
+    """
+    Get PUUID for a summoner name using Riot Account API v1
+    Supports both legacy summoner names and Riot ID format (GameName#TagLine)
+    """
     
-    base_url = RIOT_API_BASE.get(region, RIOT_API_BASE["NA1"])
-    url = f"{base_url}/lol/summoner/v4/summoners/by-name/{summoner_name}"
+    # Parse Riot ID format if present (GameName#TagLine)
+    if "#" in summoner_name:
+        game_name, tag_line = summoner_name.split("#", 1)
+    else:
+        # Assume legacy summoner name - use as gameName, default tagLine to region
+        game_name = summoner_name
+        # Map region codes to tag lines (most common)
+        tag_line = region if region in ["NA1", "EUW1", "EUN1", "KR", "JP1", "BR1", "LA1", "LA2", "OC1", "TR1", "RU"] else "NA1"
+    
+    # Use Account API v1 (newer, more reliable)
+    regional_endpoint = get_regional_endpoint(region)
+    url = f"{regional_endpoint}/riot/account/v1/accounts/by-riot-id/{game_name}/{tag_line}"
     
     headers = {"X-Riot-Token": api_key}
     
-    logger.info("Fetching PUUID", extra={"summoner": summoner_name, "region": region})
+    logger.info("Fetching PUUID via Account API", extra={
+        "summoner": summoner_name,
+        "game_name": game_name,
+        "tag_line": tag_line,
+        "region": region
+    })
     
     response = requests.get(url, headers=headers, timeout=10)
     
     if response.status_code == 404:
-        raise ValueError(f"Summoner not found: {summoner_name}")
+        raise ValueError(f"Summoner not found: {summoner_name} (tried as {game_name}#{tag_line})")
     
     response.raise_for_status()
-    return response.json()["puuid"]
+    account_data = response.json()
+    return account_data["puuid"]
 
 
 def get_match_history(puuid: str, region: str, count: int, api_key: str) -> List[str]:
-    """Get list of recent match IDs for a PUUID"""
+    """
+    Get list of recent match IDs for a PUUID
+    Tries ranked matches first, falls back to all matches if none found
+    """
     
     regional_endpoint = get_regional_endpoint(region)
     url = f"{regional_endpoint}/lol/match/v5/matches/by-puuid/{puuid}/ids"
     
-    params = {
+    headers = {"X-Riot-Token": api_key}
+    
+    # First try ranked Solo/Duo (queue 420)
+    params_ranked = {
         "start": 0,
         "count": count,
         "queue": 420,  # Ranked Solo/Duo
     }
     
-    headers = {"X-Riot-Token": api_key}
+    logger.info("Fetching match history (ranked)", extra={"puuid": puuid[:8], "count": count})
     
-    logger.info("Fetching match history", extra={"puuid": puuid[:8], "count": count})
-    
-    response = requests.get(url, headers=headers, params=params, timeout=10)
+    response = requests.get(url, headers=headers, params=params_ranked, timeout=10)
     response.raise_for_status()
     
-    return response.json()
+    match_ids = response.json()
+    
+    # If no ranked matches found, try all match types
+    if not match_ids or len(match_ids) == 0:
+        logger.info("No ranked matches found, fetching all match types", extra={"puuid": puuid[:8]})
+        params_all = {
+            "start": 0,
+            "count": count,
+        }
+        response = requests.get(url, headers=headers, params=params_all, timeout=10)
+        response.raise_for_status()
+        match_ids = response.json()
+    
+    logger.info("Match history retrieved", extra={
+        "puuid": puuid[:8],
+        "match_count": len(match_ids) if match_ids else 0
+    })
+    
+    return match_ids if match_ids else []
 
 
 def get_match_details(match_id: str, region: str, api_key: str) -> Dict[str, Any]:
@@ -295,8 +336,15 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 time.sleep(0.1)
         
         except Exception as e:
-            logger.exception("Error processing summoner", extra={"summoner": summoner_name})
-            # Continue with other summoners
+            logger.exception("Error processing summoner", extra={
+                "summoner": summoner_name,
+                "error_type": type(e).__name__,
+                "error_message": str(e)
+            })
+            # For single summoner requests, fail immediately
+            if len(summoner_names) == 1:
+                raise
+            # Continue with other summoners for multi-summoner requests
     
     # Store raw data in S3 for analytics
     s3_key = f"raw/{job_id}_matches.json"

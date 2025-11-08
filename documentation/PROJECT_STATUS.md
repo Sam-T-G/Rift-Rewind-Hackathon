@@ -25,7 +25,7 @@
 - Dependencies and requirements files
 
 ### 3. Frontend (React + TypeScript) ✓
-- Modern React 18 application with Vite
+- Modern Next.js 14 application with React 18 and Tailwind CSS
 - 3 main pages (Home, Friends, Recap)
 - Responsive UI with dark gaming theme
 - Complete styling with animations
@@ -94,32 +94,36 @@ backend/
 frontend/
 ├── package.json
 ├── tsconfig.json
-├── vite.config.ts
-├── index.html
-└── src/
-    ├── main.tsx
-    ├── App.tsx
-    ├── pages/
-    │   ├── HomePage.tsx      # Solo recap form
-    │   ├── RecapPage.tsx     # Results display
-    │   └── FriendsPage.tsx   # Friends comparison
-    └── styles/
-        └── global.css        # Complete styling
+├── next.config.js
+├── tailwind.config.js
+├── postcss.config.js
+└── app/
+    ├── layout.tsx
+    ├── page.tsx
+    ├── globals.css
+    ├── friends/
+    │   └── page.tsx
+    └── recap/
+        └── [jobId]/
+            └── page.tsx
 ```
 
 ### Documentation (9 files)
 ```
 documentation/
-├── LLM_Progress/
-│   ├── archive/              # For condensed notes
-│   ├── 2025-11-07-initial-scaffold.md
-│   └── 2025-11-07-final-summary.md
-├── PROJECT_OVERVIEW.md       # Hackathon summary
-README.md                     # Main documentation
-SETUP.md                      # Deployment guide
-ARCHITECTURE.md               # Technical details
-PROJECT_STATUS.md             # This file
-LICENSE                       # MIT License
+├── DEMO_READINESS.md        # Deployment readiness assessment
+├── PROJECT_STATUS.md        # This file
+├── PROJECT_OVERVIEW.md      # Hackathon summary
+└── LLM_Progress/
+    ├── archive/             # Archived progress notes
+    ├── CONDENSED-2025-11-07.md  # Master summary
+    └── README.md            # Progress notes system
+
+Root level:
+README.md                    # Main documentation
+SETUP.md                     # Deployment guide
+ARCHITECTURE.md              # Technical deep dive
+LICENSE                      # MIT License
 ```
 
 ### Configuration Files

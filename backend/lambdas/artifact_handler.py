@@ -24,29 +24,48 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
     
     # Extract path and determine artifact type
     path = event.get("path", "")
-    job_id_with_ext = event.get("pathParameters", {}).get("jobId.png") or \
-                      event.get("pathParameters", {}).get("jobId.json") or \
-                      event.get("pathParameters", {}).get("jobId.mp3")
+    path_params = event.get("pathParameters", {}) or {}
     
-    if not job_id_with_ext:
+    # Extract jobId from path parameters (API Gateway removes file extensions)
+    job_id = path_params.get("jobId", "")
+    
+    if not job_id:
         return {
             "statusCode": 400,
-            "body": json.dumps({"error": "Invalid artifact path"})
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,OPTIONS"
+            },
+            "body": json.dumps({"error": "Invalid artifact path - missing jobId"})
         }
     
     # Determine S3 key based on path
+    # Path format: /api/card/{jobId}_player_portrait.png
+    # We need to extract the full filename from the path
     if "/card/" in path:
-        s3_key = f"cards/{job_id_with_ext}"
+        # Extract filename from path (everything after /card/)
+        filename = path.split("/card/")[-1]
+        s3_key = f"cards/{filename}"
         content_type = "image/png"
     elif "/quip/" in path:
-        s3_key = f"quips/{job_id_with_ext}"
+        filename = path.split("/quip/")[-1]
+        s3_key = f"quips/{filename}"
         content_type = "application/json"
     elif "/tts/" in path:
-        s3_key = f"audio/{job_id_with_ext}"
+        filename = path.split("/tts/")[-1]
+        s3_key = f"audio/{filename}"
         content_type = "audio/mpeg"
     else:
         return {
             "statusCode": 400,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,OPTIONS"
+            },
             "body": json.dumps({"error": "Unknown artifact type"})
         }
     
@@ -74,7 +93,10 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
             "statusCode": 302,
             "headers": {
                 "Location": presigned_url,
-                "Cache-Control": "public, max-age=3600"
+                "Cache-Control": "public, max-age=3600",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,OPTIONS"
             },
             "body": ""
         }
@@ -83,6 +105,12 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
         logger.warning("Artifact not found", extra={"s3_key": s3_key})
         return {
             "statusCode": 404,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,OPTIONS"
+            },
             "body": json.dumps({"error": "Artifact not found or not yet generated"})
         }
     
@@ -90,6 +118,12 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
         logger.exception("Error retrieving artifact")
         return {
             "statusCode": 500,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,OPTIONS"
+            },
             "body": json.dumps({"error": f"Failed to retrieve artifact: {str(e)}"})
         }
 

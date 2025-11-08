@@ -61,23 +61,23 @@ class FrontendStack(Stack):
                 cloudfront.ErrorResponse(
                     http_status=404,
                     response_http_status=200,
-                    response_page_path="/index.html",
+                    response_page_path="/404.html",
                 ),
                 cloudfront.ErrorResponse(
                     http_status=403,
                     response_http_status=200,
-                    response_page_path="/index.html",
+                    response_page_path="/404.html",
                 ),
             ],
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
         )
 
-        # Deploy Frontend Assets
+        # Deploy Frontend Assets (Next.js static export)
         s3deploy.BucketDeployment(
             self,
             "DeployFrontend",
-            sources=[s3deploy.Source.asset("../frontend/dist")],
+            sources=[s3deploy.Source.asset("../frontend/out")],
             destination_bucket=self.frontend_bucket,
             distribution=self.distribution,
             distribution_paths=["/*"],

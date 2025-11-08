@@ -139,7 +139,10 @@ class ApiStack(Stack):
         recap_resource = api_resource.add_resource("recap")
         recap_resource.add_method(
             "GET",
-            apigw.LambdaIntegration(self.recap_handler),
+            apigw.LambdaIntegration(
+                self.recap_handler,
+                proxy=True,
+            ),
             request_parameters={
                 "method.request.querystring.region": True,
                 "method.request.querystring.summoner": True,
@@ -152,8 +155,13 @@ class ApiStack(Stack):
         friends_resource = recap_resource.add_resource("friends")
         friends_resource.add_method(
             "POST",
-            apigw.LambdaIntegration(self.recap_handler),
+            apigw.LambdaIntegration(
+                self.recap_handler,
+                proxy=True,
+            ),
         )
+        
+        # CORS already added to parent recap_resource
 
         # GET /api/status/{jobId}
         status_resource = api_resource.add_resource("status")
@@ -163,25 +171,25 @@ class ApiStack(Stack):
             apigw.LambdaIntegration(self.status_handler),
         )
 
-        # GET /api/card/{jobId}.png
+        # GET /api/card/{jobId} (serves PNG files)
         card_resource = api_resource.add_resource("card")
-        card_job_resource = card_resource.add_resource("{jobId}.png")
+        card_job_resource = card_resource.add_resource("{jobId}")
         card_job_resource.add_method(
             "GET",
             apigw.LambdaIntegration(self.artifact_handler),
         )
 
-        # GET /api/quip/{jobId}.json
+        # GET /api/quip/{jobId} (serves JSON files)
         quip_resource = api_resource.add_resource("quip")
-        quip_job_resource = quip_resource.add_resource("{jobId}.json")
+        quip_job_resource = quip_resource.add_resource("{jobId}")
         quip_job_resource.add_method(
             "GET",
             apigw.LambdaIntegration(self.artifact_handler),
         )
 
-        # GET /api/tts/{jobId}.mp3
+        # GET /api/tts/{jobId} (serves MP3 files)
         tts_resource = api_resource.add_resource("tts")
-        tts_job_resource = tts_resource.add_resource("{jobId}.mp3")
+        tts_job_resource = tts_resource.add_resource("{jobId}")
         tts_job_resource.add_method(
             "GET",
             apigw.LambdaIntegration(self.artifact_handler),

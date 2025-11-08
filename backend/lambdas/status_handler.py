@@ -31,6 +31,12 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
     if not job_id:
         return {
             "statusCode": 400,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": "Missing jobId parameter"})
         }
     
@@ -53,10 +59,21 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
         if status == "SUCCEEDED":
             output = json.loads(response.get("output", "{}"))
             
-            # Extract sharepack result
+            # Extract all relevant results from the Step Functions output
             sharepack_result = output.get("sharepackResult", {}).get("Payload", {})
+            safety_result = output.get("safetyResult", {}).get("Payload", {})
+            data_result = output.get("dataResult", {}).get("Payload", {})
             
-            result_body["results"] = sharepack_result
+            persona_outputs = safety_result.get("personaOutputs", [])
+            matches = data_result.get("matches", [])
+            
+            # Merge results: artifacts from sharepack, personaOutputs from safety, matches from data
+            result_body["results"] = {
+                **sharepack_result,
+                "personaOutputs": persona_outputs,
+                "matches": matches
+            }
+            
             result_body["artifacts"] = {
                 "card": f"/api/card/{job_id}.png",
                 "quip": f"/api/quip/{job_id}.json",
@@ -76,7 +93,10 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
             "statusCode": 200,
             "headers": {
                 "Content-Type": "application/json",
-                "Cache-Control": "no-cache"
+                "Cache-Control": "no-cache",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
             },
             "body": json.dumps(result_body)
         }
@@ -85,6 +105,12 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
         logger.warning("Execution not found", extra={"job_id": job_id})
         return {
             "statusCode": 404,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": "Job not found"})
         }
     
@@ -92,6 +118,12 @@ def handler(event: Dict[str, Any], context: LambdaContext) -> Dict[str, Any]:
         logger.exception("Error checking execution status")
         return {
             "statusCode": 500,
+            "headers": {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type,Authorization",
+                "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+            },
             "body": json.dumps({"error": f"Failed to check status: {str(e)}"})
         }
 

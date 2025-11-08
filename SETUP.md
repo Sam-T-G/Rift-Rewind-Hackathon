@@ -158,7 +158,7 @@ cd frontend
 
 # Create .env file
 cat > .env << EOF
-VITE_API_BASE_URL=https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/v1
+NEXT_PUBLIC_API_BASE_URL=https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/v1
 EOF
 ```
 
